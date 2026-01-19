@@ -24,6 +24,8 @@ namespace MiniTicker.Infrastructure.Persistence
             public DbSet<Comentario> Comentarios { get; set; } = null!;
             public DbSet<TicketEvent> TicketEvents { get; set; } = default!;
             public DbSet<SystemEvent> SystemEvents { get; set; }
+
+            public DbSet<SolicitudRecuperacion> SolicitudRecuperaciones { get; set; } = null!;
             protected override void OnModelCreating(ModelBuilder modelBuilder)
             {
                   // Configuración por entidad usando Fluent API
@@ -34,7 +36,9 @@ namespace MiniTicker.Infrastructure.Persistence
                   ConfigureComentario(modelBuilder);
                   ConfigureTicketEvent(modelBuilder);
                   ConfigureSystemEvent(modelBuilder);
+                  ConfigureSolicitudRecuperacion(modelBuilder);
                   base.OnModelCreating(modelBuilder);
+
             }
 
             public override async Task<int> SaveChangesAsync(
@@ -104,6 +108,27 @@ namespace MiniTicker.Infrastructure.Persistence
                   .IsRequired();
             }
 
+            private static void ConfigureSolicitudRecuperacion(ModelBuilder builder)
+            {
+                  var entity = builder.Entity<SolicitudRecuperacion>();
+                  entity.ToTable("SolicitudRecuperaciones");
+
+                  entity.HasKey(e => e.Id);
+
+                  entity.Property(e => e.FechaSolicitud)
+                        .IsRequired();
+
+                  entity.Property(e => e.Procesada)
+                        .IsRequired();
+
+                  // Relación: Una solicitud pertenece a un Usuario
+                  entity.HasOne(e => e.Usuario)
+                        .WithMany() // Un usuario puede tener muchas solicitudes (o ninguna)
+                        .HasForeignKey(e => e.UsuarioId)
+                        .OnDelete(DeleteBehavior.Cascade) // Si borras al usuario, se borran sus solicitudes
+                        .IsRequired();
+            }
+
             private static void ConfigureUsuario(ModelBuilder builder)
             {
                   var entity = builder.Entity<Usuario>();
@@ -165,7 +190,7 @@ namespace MiniTicker.Infrastructure.Persistence
 
                   entity.Property(e => e.ArchivoAdjuntoUrl).HasMaxLength(500);
                   entity.Property(e => e.FechaActualizacion);
-
+                  entity.Property(e => e.FechaVencimiento).IsRequired(false);
 
                   entity.HasOne(e => e.Area)
                        .WithMany(a => a.Tickets)
@@ -259,7 +284,7 @@ namespace MiniTicker.Infrastructure.Persistence
                         .WithMany()
                         .HasForeignKey(e => e.UsuarioId)
                         .OnDelete(DeleteBehavior.Restrict) // No borrar historial si se borra usuario
-                        .IsRequired();
+                        .IsRequired(false);
             }
             private static void ConfigureSystemEvent(ModelBuilder builder)
             {

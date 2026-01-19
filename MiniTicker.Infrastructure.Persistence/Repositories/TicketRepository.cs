@@ -9,6 +9,7 @@ using MiniTicker.Infrastructure.Persistence;
 using MiniTicker.Core.Application.Interfaces.Repositories;
 using MiniTicker.Core.Domain.Entities;
 using MiniTicker.Core.Application.Filters;
+using MiniTicker.Core.Domain.Enums;
 
 namespace MiniTicker.Infrastructure.Persistence.Repositories
 {
@@ -234,10 +235,32 @@ namespace MiniTicker.Infrastructure.Persistence.Repositories
         }
 
         public IQueryable<Ticket> GetAllAsQueryable()
-    {
-        // Esto devuelve la consulta "viva" para que el Service pueda hacer filtros y sumas
-        // sin traerse todos los datos a la memoria RAM de golpe.
-        return _context.Tickets.AsQueryable();
-    }
+        {
+            // Esto devuelve la consulta "viva" para que el Service pueda hacer filtros y sumas
+            // sin traerse todos los datos a la memoria RAM de golpe.
+            return _context.Tickets.AsQueryable();
+        }
+
+        // En tu Repository
+        public async Task<IReadOnlyList<Ticket>> GetVencidosPendientesAsync()
+        {
+            var tickets = await _context.Tickets
+                .Where(t => t.FechaVencimiento < DateTime.UtcNow
+                            && t.Estado != EstadoTicket.Resuelta
+                            && t.Estado != EstadoTicket.Cerrada
+                            && t.Estado != EstadoTicket.Vencida)
+                .ToListAsync();
+
+            return tickets; // List<T> is compatible with IReadOnlyList<T>, so this return is valid.
+        }
+
+        public async Task UpdateRangeAsync(IEnumerable<Ticket> tickets)
+        {
+            // UpdateRange marca todas las entidades como modificadas en el contexto
+            _context.Tickets.UpdateRange(tickets);
+
+            // Guarda todos los cambios en una sola transacción
+           await _context.SaveChangesAsync();
+        }
     }
 }

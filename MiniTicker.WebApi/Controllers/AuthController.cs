@@ -68,5 +68,17 @@ namespace MiniTicker.WebApi.Controllers
 
             return Ok(new { fotoUrl });
         }
+        [HttpPost("request-reset")]
+        [AllowAnonymous]
+        public async Task<IActionResult> RequestPasswordReset([FromBody] SolicitarResetDto dto)
+        {
+            // Una sola línea delegando al servicio
+            await _authService.RequestPasswordResetAsync(dto);
+
+            // Mensaje genérico siempre
+            return Ok("Si los datos coinciden, se ha enviado la solicitud al administrador.");
+        }
     }
+
+
 }

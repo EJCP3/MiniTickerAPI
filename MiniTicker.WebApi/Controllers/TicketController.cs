@@ -206,8 +206,7 @@ namespace MiniTicker.WebApi.Controllers
             return Ok(result);
         }
 
-
-        [HttpGet("{id:guid}/historial")]
+    [HttpGet("{id:guid}/historial")]
         [Authorize(Roles = "Solicitante,Gestor,Admin,SuperAdmin")]
         public async Task<IActionResult> GetHistorial(Guid id, CancellationToken cancellationToken)
         {
@@ -225,8 +224,16 @@ namespace MiniTicker.WebApi.Controllers
             // --- PROCESAR EVENTOS ---
             foreach (var e in eventos)
             {
-                var autor = await _userRepository.GetByIdAsync(e.UsuarioId).ConfigureAwait(false);
-                var autorNombreRol = autor == null ? "Desconocido" : $"{autor.Nombre}";
+                // 👇 CORRECCIÓN CLAVE AQUÍ
+                // 1. Asumimos por defecto que es el Sistema
+                string autorNombreRol = "Sistema"; 
+
+                // 2. Solo buscamos en la DB si hay un ID real
+                if (e.UsuarioId.HasValue)
+                {
+                    var autor = await _userRepository.GetByIdAsync(e.UsuarioId.Value).ConfigureAwait(false);
+                    autorNombreRol = autor == null ? "Desconocido" : $"{autor.Nombre}";
+                }
 
                 var dto = new TicketHistoryDto
                 {
@@ -234,7 +241,6 @@ namespace MiniTicker.WebApi.Controllers
                     TipoEvento = e.TipoEvento,
                     EstadoAnterior = e.EstadoAnterior,
                     EstadoNuevo = e.EstadoNuevo,
-
                 };
 
                 switch (e.TipoEvento)
@@ -252,7 +258,6 @@ namespace MiniTicker.WebApi.Controllers
                         dto.Descripcion = descripcion;
                         break;
                     case Core.Domain.Enums.TicketEventType.ComentarioADD:
-
                         dto.Titulo = "Comentario agregado";
                         dto.Subtitulo = $"Por: {autorNombreRol}";
                         dto.Descripcion = e.Texto;
@@ -266,6 +271,7 @@ namespace MiniTicker.WebApi.Controllers
                 items.Add(dto);
             }
 
+            // --- PROCESAR COMENTARIOS (Esto queda igual) ---
             foreach (var c in comentarios)
             {
                 var autor = await _userRepository.GetByIdAsync(c.UsuarioId).ConfigureAwait(false);
@@ -287,6 +293,5 @@ namespace MiniTicker.WebApi.Controllers
             items = items.OrderBy(x => DateTime.ParseExact(x.Fecha, "dd/MM/yyyy hh:mm tt", null)).ToList();
 
             return Ok(items);
-        }
-    }
+        } }
 }

@@ -14,5 +14,7 @@ namespace MiniTicker.Core.Application.Interfaces.Repositories
         Task<IReadOnlyList<TicketEvent>> GetRecentByUserIdAsync(Guid userId, int count = 10);
 
         Task<IReadOnlyList<TicketEvent>> GetGlobalRecentAsync(Guid? areaId = null, Guid? targetUserId = null, int count = 20);
+
+        Task AddRangeAsync(IEnumerable<TicketEvent> events);
     }
 }

@@ -24,6 +24,8 @@ var builder = WebApplication.CreateBuilder(args);
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 JwtSecurityTokenHandler.DefaultOutboundClaimTypeMap.Clear();
 
+builder.Services.AddHostedService<TicketExpirationJob>();
+
 // CORS: Permitir acceso desde cualquier origen (útil para desarrollo)
 builder.Services.AddCors(options =>
 {

@@ -7,7 +7,7 @@ namespace MiniTicker.Core.Domain.Entities
     {
         public Guid Id { get; set; }
         public Guid TicketId { get; set; }
-        public Guid UsuarioId { get; set; }
+        public Guid? UsuarioId { get; set; }
 
         public TicketEventType TipoEvento { get; set; }
         public string? Texto { get; set; }

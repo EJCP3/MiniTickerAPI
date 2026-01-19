@@ -8,7 +8,8 @@ using MiniTicker.Core.Application.Interfaces.Services;
 using MiniTicker.Core.Application.Users;
 using MiniTicker.Core.Domain.Entities;
 using MiniTicker.Core.Domain.Enums;
-using Microsoft.AspNetCore.Http; // Necesario para IHttpContextAccessor
+using Microsoft.AspNetCore.Http;
+using MiniTicker.Core.Application.DTOs.Users; // Necesario para IHttpContextAccessor
 
 namespace MiniTicker.Core.Application.Services
 {
@@ -19,19 +20,25 @@ namespace MiniTicker.Core.Application.Services
         private readonly IAreaRepository _areaRepository; // <--- NUEVO
         private readonly IFileStorageService _fileStorageService;
         private readonly IHttpContextAccessor _httpContextAccessor; // Inyección de IHttpContextAccessor
-        private readonly ISystemEventRepository _systemEventRepository; // Inyección de ISystemEventRepository
+        private readonly ISystemEventRepository _systemEventRepository;
+        
+        private readonly IPasswordHasher _passwordHasher;
+        private readonly ISolicitudRecuperacionRepository _solicitudRepo;
+         // Inyección de ISystemEventRepository
 
         public UserService(
             IUserRepository userRepository,
             IAreaRepository areaRepository,
             IFileStorageService fileStorageService,
-            IHttpContextAccessor httpContextAccessor, ISystemEventRepository systemEventRepository) // Inyección en el constructor
+            IHttpContextAccessor httpContextAccessor, ISystemEventRepository systemEventRepository, ISolicitudRecuperacionRepository solicitudRepo, IPasswordHasher passwordHasher) 
         {
             _userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
             _areaRepository = areaRepository ?? throw new ArgumentNullException(nameof(areaRepository)); // <--- NUEVO
             _fileStorageService = fileStorageService ?? throw new ArgumentNullException(nameof(fileStorageService));
             _httpContextAccessor = httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
             _systemEventRepository = systemEventRepository ?? throw new ArgumentNullException(nameof(systemEventRepository));
+            _solicitudRepo = solicitudRepo ?? throw new ArgumentNullException(nameof(solicitudRepo));
+            _passwordHasher = passwordHasher ?? throw new ArgumentNullException(nameof(passwordHasher));
         }
 
 
@@ -230,6 +237,41 @@ namespace MiniTicker.Core.Application.Services
             await _userRepository.UpdateAsync(user);
             await RegistrarEvento(null, SystemEventType.UsuarioEstadoCambio, $"{user.Nombre} (Activado)");
         }
+
+        public async Task<List<SolicitudRecuperacionResponseDto>> GetPendingResetsAsync()
+    {
+        var entidades = await _solicitudRepo.GetPendientesConUsuarioAsync();
+
+        // Mapeo manual a DTO
+        return entidades.Select(s => new SolicitudRecuperacionResponseDto
+        {
+            Id = s.Id,
+            UsuarioNombre = s.Usuario.Nombre,
+            UsuarioEmail = s.Usuario.Email,
+            UsuarioId = s.Usuario.Id,
+            Area = s.Usuario.Area?.Nombre ?? "General",
+            Rol = s.Usuario.Rol.ToString(),
+            Fecha = s.FechaSolicitud
+        }).ToList();
+    }
+
+
+        public async Task AdminResetPasswordAsync(Guid userId)
+    {
+        // 1. Obtener usuario
+        var usuario = await _userRepository.GetByIdAsync(userId);
+        if (usuario == null) throw new KeyNotFoundException("Usuario no encontrado");
+
+        // 2. Resetear contraseña
+        string passwordDefault = "MiniTicker2026!";
+        usuario.PasswordHash = _passwordHasher.Hash(passwordDefault); // Usar tu IPasswordHasher
+        usuario.DebeCambiarPassword = true;
+
+        await _userRepository.UpdateAsync(usuario);
+
+        // 3. Marcar solicitudes como procesadas
+        await _solicitudRepo.MarcarComoProcesadasAsync(userId);
+    }
 
         public async Task DeactivateAsync(Guid userId, CancellationToken cancellationToken = default)
         {

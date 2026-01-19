@@ -23,11 +23,13 @@ namespace MiniTicker.Core.Application.Services
 
         private readonly IFileStorageService _fileStorageService;
 
+        private readonly ISolicitudRecuperacionRepository _solicitudRepo;
+
         public AuthService(
             IUserRepository userRepository,
             IPasswordHasher passwordHasher,
             IConfiguration configuration,
-            IHttpContextAccessor httpContextAccessor, ISystemEventRepository eventRepository, IFileStorageService fileStorageService)
+            IHttpContextAccessor httpContextAccessor, ISystemEventRepository eventRepository, IFileStorageService fileStorageService, ISolicitudRecuperacionRepository solicitudRepo)
         {
             _userRepository = userRepository
                 ?? throw new ArgumentNullException(nameof(userRepository));
@@ -38,6 +40,7 @@ namespace MiniTicker.Core.Application.Services
             _eventRepository = eventRepository ?? throw new ArgumentNullException(nameof(eventRepository));
             _httpContextAccessor = httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
             _fileStorageService = fileStorageService ?? throw new ArgumentNullException(nameof(fileStorageService));
+            _solicitudRepo = solicitudRepo ?? throw new ArgumentNullException(nameof(solicitudRepo));
         }
 
         // =====================================================
@@ -221,6 +224,35 @@ namespace MiniTicker.Core.Application.Services
             );
 
             return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        public async Task RequestPasswordResetAsync(SolicitarResetDto dto)
+        {
+            // 1. Buscar usuario (usando repositorio existente)
+            var usuario = await _userRepository.GetByEmailAsync(dto.Email);
+
+            if (usuario == null) return; // Silent fail por seguridad
+
+            // 2. Validar ID
+            var idString = usuario.Id.ToString();
+            var primerosCuatro = idString.Substring(0, 4);
+            if (!primerosCuatro.Equals(dto.Primeros4DigitosId, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            // 3. Verificar pendiente y guardar
+            // AQUÍ es donde usarías el repositorio de solicitudes o el contexto
+            // Ejemplo simplificado:
+            var existe = await _solicitudRepo.ExistePendienteAsync(usuario.Id);
+            if (!existe)
+            {
+                var solicitud = new SolicitudRecuperacion
+                {
+                    Id = Guid.NewGuid(),
+                    UsuarioId = usuario.Id,
+                    FechaSolicitud = DateTime.UtcNow
+                };
+                await _solicitudRepo.AddAsync(solicitud);
+            }
         }
     }
 }

@@ -5,6 +5,8 @@ namespace MiniTicker.Core.Domain.Enums
         Creado,
         CambioEstado,
         ComentarioADD,
-        Asignado
+        Asignado,
+
+        VencimientoAutomatico
     }
 }

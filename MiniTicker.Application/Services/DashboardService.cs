@@ -19,18 +19,16 @@ namespace MiniTicker.Core.Application.Services
         public async Task<DashboardStatsDto> GetStatsAsync(string periodo, Guid? areaId = null)
         {
             var query = _ticketRepository.GetAllAsQueryable();
-        
-            // 1. LÓGICA DE FECHAS MEJORADA
-            // Definimos Fecha Inicio según el periodo
+
+            // 1. LÓGICA DE FECHAS
             DateTime fechaInicio = DateTime.UtcNow;
 
             switch (periodo)
             {
                 case "esta-semana":
-                    // Calcular el lunes de la semana actual
                     var diff = DateTime.UtcNow.DayOfWeek - DayOfWeek.Monday;
                     if (diff < 0) diff += 7;
-                    fechaInicio = DateTime.UtcNow.AddDays(-diff).Date; // Inicio del Lunes 00:00
+                    fechaInicio = DateTime.UtcNow.AddDays(-diff).Date;
                     break;
 
                 case "este-mes":
@@ -38,10 +36,8 @@ namespace MiniTicker.Core.Application.Services
                     break;
 
                 case "mes-pasado":
-                    // Lógica para mes pasado (opcional si la usas)
                     var mesPasado = DateTime.UtcNow.AddMonths(-1);
                     fechaInicio = new DateTime(mesPasado.Year, mesPasado.Month, 1);
-                    // Nota: Aquí deberías filtrar también fecha Fin, pero para simplificar lo dejo así
                     break;
 
                 case "anio-actual":
@@ -53,36 +49,36 @@ namespace MiniTicker.Core.Application.Services
                     break;
             }
 
-            // Aplicar filtro de fecha
             if (fechaInicio != DateTime.MinValue)
             {
                 query = query.Where(x => x.FechaCreacion >= fechaInicio);
             }
 
-
             if (areaId.HasValue)
             {
                 query = query.Where(x => x.AreaId == areaId.Value);
             }
+
             // Traer datos a memoria
             var tickets = await query
                 .Include(x => x.Area)
                 .Include(x => x.Solicitante)
+                .Include(x => x.GestorAsignado)
                 .ToListAsync();
 
             var stats = new DashboardStatsDto();
 
-            // --- A. KPIs (Igual que antes) ---
+            // --- A. KPIs ---
             stats.Kpis.Total = tickets.Count;
             stats.Kpis.Completadas = tickets.Count(x => x.Estado == EstadoTicket.Resuelta || x.Estado == EstadoTicket.Cerrada);
             stats.Kpis.Pendientes = tickets.Count(x => x.Estado == EstadoTicket.Nueva);
             stats.Kpis.EnProceso = tickets.Count(x => x.Estado == EstadoTicket.EnProceso);
-
+            stats.Kpis.Vencidas = tickets.Count(x => x.Estado == EstadoTicket.Vencida); // Ya lo tenías aquí 👍
+            stats.Kpis.rechazadas = tickets.Count(x => x.Estado == EstadoTicket.Rechazada);
             stats.Kpis.TasaResolucion = stats.Kpis.Total > 0
                 ? Math.Round(((double)stats.Kpis.Completadas / stats.Kpis.Total) * 100, 1)
                 : 0;
 
-            // Tiempo promedio
             var ticketsCerrados = tickets.Where(x => (x.Estado == EstadoTicket.Resuelta || x.Estado == EstadoTicket.Cerrada) && x.FechaActualizacion != null).ToList();
             if (ticketsCerrados.Any())
             {
@@ -91,13 +87,10 @@ namespace MiniTicker.Core.Application.Services
             }
             stats.Kpis.Satisfaccion = 4.8;
 
-            // --- B. TENDENCIA (CORREGIDO) ---
-            // Si el periodo es corto (semana/mes), agrupamos por DÍA.
-            // Si es largo (año), agrupamos por MES.
-
+            // --- B. TENDENCIA (AGREGADO VENCIDAS) ---
             if (periodo == "anio-actual")
             {
-                // AGRUPACIÓN POR MES (Para reportes anuales)
+                // AGRUPACIÓN POR MES
                 stats.Tendencia = tickets
                     .GroupBy(x => new { x.FechaCreacion.Year, x.FechaCreacion.Month })
                     .OrderBy(g => g.Key.Year).ThenBy(g => g.Key.Month)
@@ -105,35 +98,38 @@ namespace MiniTicker.Core.Application.Services
                     {
                         Mes = $"{g.Key.Month}/{g.Key.Year}",
                         Total = g.Count(),
-                        Completadas = g.Count(x => x.Estado == EstadoTicket.Resuelta || x.Estado == EstadoTicket.Cerrada)
+                        Completadas = g.Count(x => x.Estado == EstadoTicket.Resuelta || x.Estado == EstadoTicket.Cerrada),
+                        Vencidas = g.Count(x => x.Estado == EstadoTicket.Vencida) // 👈 NUEVO: Vencidas por Mes
                     })
                     .ToList();
             }
             else
             {
-                // AGRUPACIÓN POR DÍA (Para Semana y Mes)
+                // AGRUPACIÓN POR DÍA
                 stats.Tendencia = tickets
-                    .GroupBy(x => x.FechaCreacion.Date) // Agrupamos por fecha exacta (sin hora)
+                    .GroupBy(x => x.FechaCreacion.Date)
                     .OrderBy(g => g.Key)
                     .Select(g => new TendenciaDto
                     {
-                        // Enviamos la fecha en formato día/mes
                         Mes = g.Key.ToString("dd/MM"),
                         Total = g.Count(),
-                        Completadas = g.Count(x => x.Estado == EstadoTicket.Resuelta || x.Estado == EstadoTicket.Cerrada)
+                        Completadas = g.Count(x => x.Estado == EstadoTicket.Resuelta || x.Estado == EstadoTicket.Cerrada),
+                        Vencidas = g.Count(x => x.Estado == EstadoTicket.Vencida) // 👈 NUEVO: Vencidas por Día
                     })
                     .ToList();
             }
 
-            // --- C, D, E, F, G (El resto queda igual) ---
+            // --- C. ESTATUS ---
             stats.Estatus = tickets
                 .GroupBy(x => x.Estado)
                 .Select(g => new EstatusStatDto { Estado = g.Key.ToString(), Cantidad = g.Count() }).ToList();
 
+            // --- D. PRIORIDADES ---
             stats.Prioridades = tickets
                 .GroupBy(x => x.Prioridad)
                 .Select(g => new PrioridadStatDto { Prioridad = g.Key.ToString(), Cantidad = g.Count() }).ToList();
 
+            // --- E. TOP SOLICITANTES ---
             stats.TopSolicitantes = tickets
                 .Where(x => x.Solicitante != null)
                 .GroupBy(x => x.Solicitante)
@@ -144,9 +140,28 @@ namespace MiniTicker.Core.Application.Services
                     Cantidad = g.Count()
                 })
                 .OrderByDescending(x => x.Cantidad)
-                .Take(5)
                 .ToList();
 
+            stats.TopGestores = tickets
+                    .Where(x => x.GestorAsignadoId != null) // Solo tickets asignados
+                    .GroupBy(x => x.GestorAsignadoId)
+                    .Select(g => new TopGestorDto
+                    {
+                        Id = g.Key.ToString(),
+                        // Obtenemos el nombre del primer ticket del grupo que tenga el objeto cargado
+                        Nombre = g.First().GestorAsignado?.Nombre ?? "Usuario no encontrado",
+                        Cantidad = g.Count(),
+                        Area = g.First().GestorAsignado?.Area?.Nombre ?? "Sin área",
+                        Resueltas = g.Count(x => x.Estado == EstadoTicket.Resuelta || x.Estado == EstadoTicket.Cerrada),
+                        Rechazadas = g.Count(x => x.Estado == EstadoTicket.Rechazada),
+                        Vencidas = g.Count(x => x.Estado == EstadoTicket.Vencida),
+                        EnProceso = g.Count(x => x.Estado == EstadoTicket.EnProceso)
+
+                    })
+                    .OrderByDescending(x => x.Cantidad)
+                    .ToList();
+
+            // --- F. DESEMPEÑO AREAS (AGREGADO VENCIDAS) ---
             stats.DesempenoAreas = tickets
                 .Where(x => x.Area != null)
                 .GroupBy(x => x.Area.Nombre)
@@ -154,9 +169,12 @@ namespace MiniTicker.Core.Application.Services
                 {
                     Area = g.Key,
                     Total = g.Count(),
-                    Completadas = g.Count(x => x.Estado == EstadoTicket.Resuelta || x.Estado == EstadoTicket.Cerrada)
+                    Completadas = g.Count(x => x.Estado == EstadoTicket.Resuelta || x.Estado == EstadoTicket.Cerrada),
+                    Vencidas = g.Count(x => x.Estado == EstadoTicket.Vencida), // 👈 NUEVO: Vencidas por Área
+                    rechazadas = g.Count(x => x.Estado == EstadoTicket.Rechazada)
                 }).ToList();
 
+            // --- G. TIEMPOS POR AREA ---
             stats.TiemposPorArea = ticketsCerrados
                 .Where(x => x.Area != null)
                 .GroupBy(x => x.Area.Nombre)

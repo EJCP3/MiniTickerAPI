@@ -17,6 +17,7 @@ namespace MiniTicker.Core.Application.Read
 
         // --- AGREGA ESTA PROPIEDAD ---
         public string? FechaActualizacion { get; set; }
+        public string? FechaVencimiento { get; set; }
         public AreaDto Area { get; set; } = null!;
         public TipoSolicitudDto TipoSolicitud { get; set; } = null!;
         public UserDto Solicitante { get; set; } = null!;

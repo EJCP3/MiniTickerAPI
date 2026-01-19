@@ -9,7 +9,7 @@ using MiniTicker.Core.Application.Users;
 namespace MiniTicker.WebApi.Controllers
 {
     [ApiController]
-      [Authorize(Roles = "Admin,SuperAdmin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     [Route("api/users")]
     [Tags("05. Usuarios")]
     public class UserController : ControllerBase
@@ -20,13 +20,13 @@ namespace MiniTicker.WebApi.Controllers
         {
             _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         }
-       [Authorize]
+        [Authorize]
         [HttpGet]
         public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
             var items = await _userService.GetAllAsync(cancellationToken).ConfigureAwait(false);
             return Ok(items);
-        }  
+        }
 
         [Authorize]
         [HttpGet("{id:guid}")]
@@ -36,7 +36,7 @@ namespace MiniTicker.WebApi.Controllers
             if (user == null) return NotFound();
             return Ok(user);
         }
-       
+
         [HttpPost]
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> Create([FromForm] CreateUserDto dto, CancellationToken cancellationToken)
@@ -57,14 +57,14 @@ namespace MiniTicker.WebApi.Controllers
             return Ok(result);
         }
 
-     
+
         [HttpPut("{id:guid}/activate")]
         public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
         {
             await _userService.ActivateAsync(id, cancellationToken).ConfigureAwait(false);
             return NoContent();
         }
-     
+
         [HttpPut("{id:guid}/deactivate")]
         public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
         {
@@ -72,13 +72,39 @@ namespace MiniTicker.WebApi.Controllers
             return NoContent();
         }
 
-       
+
         [HttpDelete("{id:guid}")]
-        
+
         public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
         {
             await _userService.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
             return NoContent(); // Retorna 204 si se borró correctamente
+        }
+
+     [HttpGet("reset-requests")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        public async Task<IActionResult> GetPendingResets()
+        {
+            // Delegamos al servicio, NO usamos _context
+            var solicitudes = await _userService.GetPendingResetsAsync();
+            return Ok(solicitudes);
+        }
+
+        [HttpPost("{userId:guid}/admin-reset")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        public async Task<IActionResult> AdminResetPassword(Guid userId)
+        {
+            try
+            {
+                // Delegamos al servicio, NO usamos _context
+                await _userService.AdminResetPasswordAsync(userId);
+
+                return Ok(new { message = "Contraseña reiniciada a 'MiniTicker2026!'. El usuario deberá cambiarla al entrar." });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound("Usuario no encontrado.");
+            }
         }
     }
 }

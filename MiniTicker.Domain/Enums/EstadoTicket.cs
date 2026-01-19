@@ -6,6 +6,7 @@ namespace MiniTicker.Core.Domain.Enums
         EnProceso,
         Resuelta,
         Cerrada,
-        Rechazada
+        Rechazada,
+        Vencida
     }
 }

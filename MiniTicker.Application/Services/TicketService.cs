@@ -86,8 +86,22 @@ namespace MiniTicker.Core.Application.Services
                 TipoSolicitudId = dto.TipoSolicitudId,
                 SolicitanteId = userId,
                 ArchivoAdjuntoUrl = archivoUrl,
-                FechaCreacion = DateTime.UtcNow
+                FechaCreacion = DateTime.UtcNow,
+
             };
+
+            switch (dto.Prioridad)
+            {
+                case Prioridad.Alta:
+                    ticket.FechaVencimiento = DateTime.UtcNow.AddMinutes(1);
+                    break;
+                case Prioridad.Media:
+                    ticket.FechaVencimiento = DateTime.UtcNow.AddDays(2);
+                    break;
+                default:
+                    ticket.FechaVencimiento = DateTime.UtcNow.AddDays(3);
+                    break;
+            }
 
             await _ticketRepository.AddAsync(ticket);
 
@@ -128,6 +142,19 @@ namespace MiniTicker.Core.Application.Services
                     .UploadAsync(dto.ArchivoAdjunto, "tickets");
             }
 
+               switch (dto.Prioridad)
+            {
+                case Prioridad.Alta:
+                    ticket.FechaVencimiento = DateTime.UtcNow.AddMinutes(1);
+                    break;
+                case Prioridad.Media:
+                    ticket.FechaVencimiento = DateTime.UtcNow.AddDays(2);
+                    break;
+                default:
+                    ticket.FechaVencimiento = DateTime.UtcNow.AddDays(3);
+                    break;
+            }
+
             // 3. Guardamos los cambios
             await _ticketRepository.UpdateAsync(ticket);
 
@@ -156,7 +183,7 @@ namespace MiniTicker.Core.Application.Services
             }
 
             // Si el ticket ya está en un estado final (Cerrada o Rechazada), bloquear cambios
-            if (ticket.Estado == EstadoTicket.Cerrada || ticket.Estado == EstadoTicket.Rechazada )
+            if (ticket.Estado == EstadoTicket.Cerrada || ticket.Estado == EstadoTicket.Rechazada)
             {
                 throw new InvalidOperationException("No se pueden realizar cambios en un ticket finalizado.");
             }
@@ -385,7 +412,7 @@ namespace MiniTicker.Core.Application.Services
                 FechaCreacion = ticket.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy hh:mm tt"),
                 FechaActualizacion = (ticket.FechaActualizacion ?? ticket.FechaCreacion)
                                       .ToLocalTime().ToString("dd/MM/yyyy hh:mm tt"),
-
+                FechaVencimiento = ticket.FechaVencimiento?.ToLocalTime().ToString("dd/MM/yyyy hh:mm tt"),
                 Comentarios = comentarios.Select(c => new ComentarioDto
                 {
                     Usuario = MapUser(_userRepository.GetByIdAsync(c.UsuarioId).Result),
@@ -486,6 +513,7 @@ namespace MiniTicker.Core.Application.Services
                 Solicitante = MapUser(solicitante),
                 Gestor = gestor != null ? MapUser(gestor) : null,
                 FechaCreacion = ticket.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy hh:mm tt"),
+                FechaVencimiento = ticket.FechaVencimiento?.ToLocalTime().ToString("dd/MM/yyyy hh:mm tt")
             };
         }
 

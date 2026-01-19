@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using MiniTicker.Core.Application.DTOs.Users;
 using MiniTicker.Core.Application.Users;
 
 namespace MiniTicker.Core.Application.Interfaces.Services
@@ -29,5 +30,8 @@ namespace MiniTicker.Core.Application.Interfaces.Services
         Task DeleteAsync(Guid userId, CancellationToken cancellationToken = default);
 
         Task<IEnumerable<UserDto>> GetActiveManagersAsync(CancellationToken cancellationToken = default);
+
+        Task<List<SolicitudRecuperacionResponseDto>> GetPendingResetsAsync();
+        Task AdminResetPasswordAsync(Guid userId);
     }
 }

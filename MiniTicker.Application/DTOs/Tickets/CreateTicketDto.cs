@@ -11,5 +11,6 @@ namespace MiniTicker.Core.Application.Tickets
         public string Descripcion { get; set; } = null!;
         public Prioridad Prioridad { get; set; }
         public IFormFile? ArchivoAdjunto { get; set; }
+        public DateTime? fechaVencimiento { get; set; }
     }
 }

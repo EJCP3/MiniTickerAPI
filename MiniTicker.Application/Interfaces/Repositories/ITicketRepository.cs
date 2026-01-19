@@ -22,5 +22,10 @@ namespace MiniTicker.Core.Application.Interfaces.Repositories
         Task<Dictionary<int, int>> GetStatusSummaryAsync(TicketFilterDto filter);
 
         IQueryable<Ticket> GetAllAsQueryable();
+        
+        Task<IReadOnlyList<Ticket>> GetVencidosPendientesAsync();
+        Task UpdateRangeAsync(IEnumerable<Ticket> tickets);
+
+
     }
 }

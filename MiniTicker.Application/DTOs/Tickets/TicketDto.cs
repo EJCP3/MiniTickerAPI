@@ -17,5 +17,6 @@ namespace MiniTicker.Core.Application.Read
         public AreaDto Area { get; set; } = null!;
         public TipoSolicitudDto TipoSolicitud { get; set; } = null!;
         public string FechaCreacion { get; set; } = null!;
+        public string? FechaVencimiento { get; set; }
     }
 }

@@ -11,5 +11,7 @@ namespace MiniTicker.Core.Application.Interfaces.Services
         Task LogoutAsync();
 
         Task<string> CompleteSetupAsync(Guid userId, InitialSetupRequest request);
+
+        Task RequestPasswordResetAsync(SolicitarResetDto dto);
     }
 }

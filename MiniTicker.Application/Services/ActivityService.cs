@@ -83,7 +83,7 @@ namespace MiniTicker.Core.Application.Services
 
                     bool fuiYo = ev.UsuarioId == currentUserId;
                     string actor = fuiYo ? "Tú" : (ev.Usuario?.Nombre ?? "Sistema");
-                    
+
                     combinedActivities.Add((CrearDtoSistema(ev, fuiYo, actor), ev.Fecha));
                 }
             }
@@ -131,8 +131,13 @@ namespace MiniTicker.Core.Application.Services
 
         private string FormatearMensajeTicket(TicketEvent ev, bool fuiYo, string actor)
         {
+
+            if (ev.UsuarioId == null) actor = "El Sistema";
+
+            
             return ev.TipoEvento switch
             {
+
                 TicketEventType.Creado => fuiYo
                     ? "Has creado este ticket."
                     : $"{actor} ha creado este ticket.",
@@ -148,6 +153,8 @@ namespace MiniTicker.Core.Application.Services
                 TicketEventType.Asignado => fuiYo
                     ? "Te has autoasignado este ticket."
                     : $"{actor} ha tomado tu ticket.",
+                TicketEventType.VencimientoAutomatico =>
+                "El ticket ha vencido automáticamente por falta de acción.",
 
                 _ => "Actividad en ticket."
             };
@@ -165,30 +172,30 @@ namespace MiniTicker.Core.Application.Services
                 SystemEventType.Logout => fuiYo ? "Cerraste sesión." : $"{actor} cerró sesión.",
 
                 // USUARIOS
-                SystemEventType.UsuarioCreado => 
+                SystemEventType.UsuarioCreado =>
                     $"{Accion("Registraste", "registró")} al usuario: {ev.Detalles}.",
-                SystemEventType.UsuarioActualizado => 
+                SystemEventType.UsuarioActualizado =>
                     $"{Accion("Actualizaste", "actualizó")} el perfil de: {ev.Detalles}.",
-                SystemEventType.UsuarioEstadoCambio => 
+                SystemEventType.UsuarioEstadoCambio =>
                     $"{Accion("Cambiaste", "cambió")} estado de usuario: {ev.Detalles}.",
 
                 // ÁREAS
-                SystemEventType.AreaCreada => 
+                SystemEventType.AreaCreada =>
                     $"{Accion("Creaste", "creó")} el área: {ev.Detalles}.",
-                SystemEventType.AreaActualizada => 
+                SystemEventType.AreaActualizada =>
                     $"{Accion("Editaste", "editó")} el área: {ev.Detalles}.",
-                SystemEventType.AreaEliminada => 
+                SystemEventType.AreaEliminada =>
                     $"{Accion("Eliminaste", "eliminó")} el área: {ev.Detalles}.",
-                SystemEventType.AreaEstadoCambio => 
+                SystemEventType.AreaEstadoCambio =>
                     $"{Accion("Cambiaste", "cambió")} estado de área: {ev.Detalles}.",
-                SystemEventType.AreaResponsableQuitar => 
+                SystemEventType.AreaResponsableQuitar =>
                     $"{Accion("Quitaste", "quitó")} el responsable del área: {ev.Detalles}.",
                 // TIPOS DE SOLICITUD
-                SystemEventType.TipoSolicitudCreado => 
+                SystemEventType.TipoSolicitudCreado =>
                     $"{Accion("Creaste", "creó")} el tipo: {ev.Detalles}.",
-                SystemEventType.TipoSolicitudEliminado => 
+                SystemEventType.TipoSolicitudEliminado =>
                     $"{Accion("Eliminaste", "eliminó")} el tipo: {ev.Detalles}.",
-                SystemEventType.TipoSolicitudEstadoCambio => 
+                SystemEventType.TipoSolicitudEstadoCambio =>
                     $"{Accion("Cambiaste", "cambió")} estado del tipo: {ev.Detalles}.",
 
                 _ => $"{actor} realizó una acción del sistema."
@@ -210,7 +217,7 @@ namespace MiniTicker.Core.Application.Services
             if (span.TotalMinutes < 60) return $"Hace {(int)span.TotalMinutes} min";
             if (span.TotalHours < 24) return $"Hace {(int)span.TotalHours} h";
             if (span.TotalDays < 7) return $"Hace {(int)span.TotalDays} d";
-            
+
             return fechaUtc.ToLocalTime().ToString("dd/MM/yyyy");
         }
     }

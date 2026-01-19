@@ -84,6 +84,28 @@ namespace MiniTicker.Infrastructure.Persistence.Migrations
                     b.ToTable("Comentarios", (string)null);
                 });
 
+            modelBuilder.Entity("MiniTicker.Core.Domain.Entities.SolicitudRecuperacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("FechaSolicitud")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Procesada")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("SolicitudRecuperaciones", (string)null);
+                });
+
             modelBuilder.Entity("MiniTicker.Core.Domain.Entities.SystemEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -148,6 +170,9 @@ namespace MiniTicker.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaVencimiento")
                         .HasColumnType("datetime2");
 
                     b.Property<Guid?>("GestorAsignadoId")
@@ -221,7 +246,7 @@ namespace MiniTicker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<Guid>("UsuarioId")
+                    b.Property<Guid?>("UsuarioId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
@@ -276,6 +301,9 @@ namespace MiniTicker.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("AreaId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("DebeCambiarPassword")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -346,6 +374,17 @@ namespace MiniTicker.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MiniTicker.Core.Domain.Entities.SolicitudRecuperacion", b =>
+                {
+                    b.HasOne("MiniTicker.Core.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("MiniTicker.Core.Domain.Entities.SystemEvent", b =>
                 {
                     b.HasOne("MiniTicker.Core.Domain.Entities.Usuario", "Usuario")
@@ -406,8 +445,7 @@ namespace MiniTicker.Infrastructure.Persistence.Migrations
                     b.HasOne("MiniTicker.Core.Domain.Entities.Usuario", "Usuario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Ticket");
 

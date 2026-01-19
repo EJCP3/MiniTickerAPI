@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MiniTicker.Core.Application.Interfaces.Repositories;
 using MiniTicker.Core.Application.Interfaces.Services;
 using MiniTicker.Core.Application.Services;
+using MiniTicker.Core.Domain.Entities;
 using MiniTicker.Infrastructure.Persistence.Repositories;
 using MiniTicker.Infrastructure.Persistence.Services;
 
@@ -50,6 +51,7 @@ namespace MiniTicker.Infrastructure.Persistence
             services.AddScoped<IPasswordHasher, PasswordHasher>();
             services.AddScoped<ISystemEventRepository, SystemEventRepository>();
             services.AddScoped<IDashboardService, DashboardService>();
+            services.AddScoped<ISolicitudRecuperacionRepository, SolicitudRecuperacionRepository>();
             return services;
         }
     }

@@ -7,6 +7,8 @@ namespace MiniTicker.Core.Application.DTOs.Dashboard
         public List<EstatusStatDto> Estatus { get; set; } = new();
         public List<PrioridadStatDto> Prioridades { get; set; } = new();
         public List<TopSolicitanteDto> TopSolicitantes { get; set; } = new();
+
+        public List<TopGestorDto> TopGestores { get; set; } = new();
         public List<DesempenoAreaDto> DesempenoAreas { get; set; } = new();
         public List<TiempoAreaDto> TiemposPorArea { get; set; } = new();
     }
@@ -17,6 +19,10 @@ namespace MiniTicker.Core.Application.DTOs.Dashboard
         public int Completadas { get; set; }
         public int Pendientes { get; set; }
         public int EnProceso { get; set; }
+
+
+        public int rechazadas { get; set; }
+        public int Vencidas { get; set; }
         public double TasaResolucion { get; set; } // Porcentaje
         public double TiempoPromedio { get; set; } // Días
         public double Satisfaccion { get; set; } // 1-5
@@ -27,6 +33,9 @@ namespace MiniTicker.Core.Application.DTOs.Dashboard
         public string Mes { get; set; } = string.Empty;
         public int Total { get; set; }
         public int Completadas { get; set; }
+
+        public int rechazada { get; set; }
+        public int Vencidas { get; set; }
     }
 
     public class EstatusStatDto
@@ -48,11 +57,28 @@ namespace MiniTicker.Core.Application.DTOs.Dashboard
         public int Cantidad { get; set; }
     }
 
+    public class TopGestorDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Nombre { get; set; } = string.Empty;
+
+        public string Area { get; set; } = string.Empty;
+
+        public int Resueltas { get; set; }
+        public int Rechazadas { get; set; }
+        public int Vencidas { get; set; }
+        public int EnProceso { get; set; }
+        public int Cantidad { get; set; }
+    }
+
     public class DesempenoAreaDto
     {
         public string Area { get; set; } = string.Empty;
         public int Total { get; set; }
         public int Completadas { get; set; }
+
+        public int rechazadas { get; set; }
+        public int Vencidas { get; set; }
     }
 
     public class TiempoAreaDto
